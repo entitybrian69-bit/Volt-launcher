@@ -67,6 +67,8 @@ mod secure_store;
 mod shader_catalog;
 #[path = "android/skin_preview.rs"]
 mod skin_preview;
+#[path = "android/sunset.rs"]
+mod sunset;
 #[path = "android/volt_accounts.rs"]
 mod volt_accounts;
 #[path = "android/volt_updater.rs"]

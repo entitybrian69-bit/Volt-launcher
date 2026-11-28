@@ -105,6 +105,8 @@ pub(super) struct Launcher {
     pub(super) photos: crate::photo_cache::PhotoCache,
     /// The full-screen photo viewer, over every page until Back.
     pub(super) photo_view: Option<pages::PhotoView>,
+    /// The retirement clock: Volt Launcher hands over to Volt + on a fixed date.
+    pub(super) sunset: crate::sunset::Sunset,
 }
 
 impl Launcher {
@@ -188,7 +190,10 @@ impl Launcher {
                 catalog.config.name = acc.name.clone();
             }
         }
+        let mut sunset = crate::sunset::Sunset::load(&home);
+        sunset.tick();
         Self {
+            sunset,
             home,
             controller_edges: Default::default(),
             controller_repeat: None,
@@ -452,6 +457,16 @@ impl Launcher {
             return Ok(());
         }
         if self.login.pending() {
+            return Ok(());
+        }
+        // The retirement window is the last word on whether this launcher may
+        // still start a session. Nothing below runs once it has closed.
+        if self.sunset.blocks_play() {
+            self.sunset.open = true;
+            self.needs_redraw = true;
+            self.catalog.status =
+                "Volt Launcher has been retired - get Volt + from our Discord.".into();
+            crate::diagnostics::heartbeat("play_blocked_sunset", || serde_json::json!({}));
             return Ok(());
         }
         crate::diagnostics::heartbeat(
@@ -917,6 +932,9 @@ impl ApplicationHandler for Launcher {
         }
     }
     fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+        // Keep the retirement clock current: a session left open across the
+        // notice instant still picks it up.
+        self.sunset.tick();
         if self.game.is_some() {
             let _ = self.run_game_guarded(events, |game| game.about_to_wait(events));
             return;

@@ -221,6 +221,10 @@ pub(crate) enum Action {
     AboutOwner,
     PresenceStatus,
     CheckUpdates,
+    /// The retirement notice: "Continue" during the window.
+    SunsetDismiss,
+    /// The retirement notice: "Exit" once the window has closed.
+    SunsetExit,
     AccountProviderTab(crate::volt_accounts::AccountProvider),
     SelectVoltAccount(usize),
     RemoveVoltAccount(usize),
@@ -6346,6 +6350,10 @@ impl DrawCtx<'_> {
 
 impl Launcher {
     pub(super) fn is_animating(&self) -> bool {
+        // The retirement notice holds a live clock, so it keeps redrawing.
+        if self.sunset.open {
+            return true;
+        }
         let page_idx = Page::ALL
             .iter()
             .position(|&p| p == self.catalog.page)
@@ -6423,7 +6431,8 @@ impl Launcher {
         }
 
         // Detect modal pop-in transitions (Chooser / Microsoft Login / Update Prompt / Volt Boost)
-        let modal_open = self.chooser.is_some()
+        let modal_open = self.sunset.open
+            || self.chooser.is_some()
             || self.login.visible
             || self.update_prompt.is_some()
             || self.catalog.volt_boost_modal
@@ -6627,7 +6636,12 @@ impl Launcher {
         }
 
         let modal_v_start = ui.batch_mut().vertices.len();
-        if self.login.visible {
+        if self.sunset.open {
+            self.targets.clear();
+            self.list_targets.clear();
+            self.list_view = None;
+            draw_sunset_modal(&mut ui, &mut self.targets, &mut self.sunset);
+        } else if self.login.visible {
             self.list_targets.clear();
             self.list_view = None;
             self.login.draw(
@@ -6636,8 +6650,7 @@ impl Launcher {
                 &self.catalog.config.name,
                 self.catalog.editing == Some("name"),
             );
-        }
-        if let Some(chooser) = &mut self.chooser {
+        } else if let Some(chooser) = &mut self.chooser {
             chooser.draw(&mut ui, &mut self.targets);
             self.list_targets = chooser.navigation(ui.w, ui.h);
             self.list_view = Some(chooser.viewport(ui.h));
@@ -6663,7 +6676,8 @@ impl Launcher {
                 &mut self.catalog,
             );
         }
-        if (self.login.visible
+        if (self.sunset.open
+            || self.login.visible
             || self.chooser.is_some()
             || self.update_prompt.is_some()
             || self.catalog.volt_boost_modal
@@ -6846,7 +6860,7 @@ impl Launcher {
         Ok(())
     }
 
-    pub(super) fn activate(&mut self, _events: &ActiveEventLoop) -> Result<()> {
+    pub(super) fn activate(&mut self, events: &ActiveEventLoop) -> Result<()> {
         if self.session_worker.is_some() || self.pending_play {
             return Ok(());
         }
@@ -7286,6 +7300,16 @@ impl Launcher {
                     }
                 };
             }
+            Some(Action::SunsetDismiss) => {
+                self.sunset.dismiss();
+                self.needs_redraw = true;
+            }
+            Some(Action::SunsetExit) => {
+                // The window has closed: there is nothing behind this modal,
+                // so Exit leaves the app instead of returning to a dead page.
+                events.exit();
+                return Ok(());
+            }
             Some(Action::CheckUpdates) => {
                 if self.manual_check_rx.is_none() {
                     self.catalog.status = "Checking for updates…".into();
@@ -7616,6 +7640,13 @@ impl Launcher {
                 }
             }
             Some(Action::Play) => {
+                if self.sunset.blocks_play() {
+                    self.sunset.open = true;
+                    self.catalog.status =
+                        "Volt Launcher has been retired - get Volt + from our Discord.".into();
+                    self.needs_redraw = true;
+                    return Ok(());
+                }
                 // An ordinary Play never resumes a replay.
                 if !self.catalog.config.replay.is_empty() {
                     self.catalog.config.replay.clear();
@@ -8164,6 +8195,16 @@ impl Launcher {
     }
 
     pub(super) fn handle_escape(&mut self) {
+        if self.sunset.open {
+            // During the window Back just closes the notice; once it has
+            // closed there is nowhere to go but out.
+            if self.sunset.blocks_play() {
+                self.sunset.open = true;
+            } else {
+                self.sunset.dismiss();
+            }
+            return;
+        }
         if self.photo_view.take().is_some() {
             return;
         }
@@ -8453,6 +8494,172 @@ fn draw_update_prompt(
         BtnStyle::Primary,
         true,
     );
+}
+
+/// The retirement notice. One modal, three readings of the same clock: the
+/// announcement, the 24-hour window with a live countdown, and the closed
+/// state that replaces Play once the window ends.
+fn draw_sunset_modal(
+    ui: &mut Ui,
+    targets: &mut Vec<([f32; 4], Action)>,
+    sunset: &mut crate::sunset::Sunset,
+) {
+    use crate::sunset::Phase;
+    let phase = sunset.phase();
+    let (w, h) = (ui.w, ui.h);
+    ui.rounded(0.0, 0.0, w, h, 0.0, theme::BACKDROP());
+
+    let mw = (w - 44.0).clamp(300.0, 560.0);
+    let pad = 22.0;
+    let inner_w = mw - pad * 2.0;
+    let text_sz = 13.0;
+    let line_h = 20.0;
+
+    let body: Vec<String> = match phase {
+        Phase::Upcoming => vec![
+            "Volt Launcher is being retired. In its place comes Volt + - the direct continuation of this project, built by the same team with the same goal.".to_owned(),
+            "Volt + releases on 29 November 2026 at 5:00 PM Nepal time. Volt Launcher stops working at that same moment.".to_owned(),
+            "We would like you to move to Volt + and leave Volt Launcher behind for good. Your worlds, mods and settings stay on this device - nothing is deleted.".to_owned(),
+            "The new APK will be published on our Discord. Join now and it will be waiting for you on release day.".to_owned(),
+        ],
+        Phase::Countdown => vec![
+            "Volt Launcher is being discontinued. Volt + is the direct continuation of this project, built by the same team with the same goal.".to_owned(),
+            "Volt + releases on 29 November at 5:00 PM Nepal time, and Volt Launcher stops working at that same moment.".to_owned(),
+            "Move to Volt + and leave Volt Launcher behind for good. Your worlds, mods and settings stay on this device - nothing is deleted.".to_owned(),
+            "The new APK will be published on our Discord.".to_owned(),
+        ],
+        Phase::Closed => vec![
+            "The 24-hour window has closed. Volt Launcher no longer runs.".to_owned(),
+            "Volt + has been released. The new APK is on our Discord, with the announcement and the download in one place.".to_owned(),
+            "Your worlds, mods and settings are untouched and stay on this device.".to_owned(),
+        ],
+    };
+
+    let wrapped = wrap_modal_lines(ui, &body, text_sz, inner_w);
+    let text_h = wrapped.len() as f32 * line_h;
+
+    let clock_h = if phase == Phase::Upcoming { 0.0 } else { 60.0 };
+    let header_h = 80.0;
+    let footer_h = 104.0;
+    let want = header_h + text_h + clock_h + footer_h + 10.0;
+    let mh = want.min((h - 36.0).max(300.0)).max(300.0);
+    let mx = (w - mw) * 0.5;
+    let my = ((h - mh) * 0.5).max(18.0);
+
+    ui.rounded(mx, my, mw, mh, 16.0, theme::CARD());
+    ui.rounded(mx + 6.0, my + 6.0, mw - 12.0, 60.0, 12.0, theme::HERO_BG());
+    ui.border(mx, my, mw, mh, 16.0, theme::BORDER_CRIMSON());
+
+    let title = match phase {
+        Phase::Upcoming => "Volt Launcher is being retired",
+        Phase::Countdown => "Volt Launcher is being discontinued",
+        Phase::Closed => "The 24-hour window has closed",
+    };
+    let title_fit = ui.fit_text(Face::LauncherMedium, 18.0, title, inner_w + 8.0);
+    ui.text(
+        Face::LauncherMedium,
+        18.0,
+        mx + pad,
+        my + 16.0,
+        theme::TEXT(),
+        &title_fit,
+    );
+
+    let badge = match phase {
+        Phase::Upcoming => "29 NOV",
+        Phase::Countdown => "24H LEFT",
+        Phase::Closed => "CLOSED",
+    };
+    let badge_w = ui.measure(Face::LauncherMedium, 11.5, badge) + 20.0;
+    let badge_x = mx + mw - pad - badge_w;
+    ui.rounded(badge_x, my + 46.0, badge_w, 22.0, 7.0, theme::CRIMSON_BADGE());
+    ui.border(badge_x, my + 46.0, badge_w, 22.0, 7.0, theme::BORDER_CRIMSON());
+    draw_centered_text(
+        ui,
+        Face::LauncherMedium,
+        11.5,
+        [badge_x, my + 46.0, badge_w, 22.0],
+        theme::CRIMSON_BRIGHT(),
+        badge,
+    );
+
+    let body_top = my + header_h;
+    let body_bottom = my + mh - footer_h - clock_h - 4.0;
+    for (idx, (line, highlight)) in wrapped.iter().enumerate() {
+        let ly = body_top + idx as f32 * line_h;
+        if ly + 16.0 > body_bottom {
+            break;
+        }
+        ui.text(
+            if *highlight { Face::LauncherMedium } else { Face::LauncherRegular },
+            text_sz,
+            mx + pad,
+            ly,
+            if *highlight { theme::TEXT() } else { theme::MUTED() },
+            line,
+        );
+    }
+
+    if clock_h > 0.0 {
+        let cy = my + mh - footer_h - clock_h + 2.0;
+        let (label, size, colour) = match phase {
+            Phase::Countdown => (
+                crate::sunset::format_remaining(sunset.remaining()),
+                26.0,
+                theme::CRIMSON_BRIGHT(),
+            ),
+            _ => ("WINDOW CLOSED".to_owned(), 17.0, theme::DIM()),
+        };
+        ui.rounded(mx + pad, cy, inner_w, 46.0, 12.0, theme::CARD_INNER());
+        ui.border(mx + pad, cy, inner_w, 46.0, 12.0, theme::BORDER_CRIMSON());
+        draw_centered_text(
+            ui,
+            Face::LauncherMedium,
+            size,
+            [mx + pad, cy, inner_w, 46.0],
+            colour,
+            &label,
+        );
+    }
+
+    // One tap, straight into Discord: the OS hands the invite to the app when
+    // it is installed and to the browser when it is not.
+    let blurple = horizon_client::ui_theme::color::hex(0x5865f2, 255);
+    let by = my + mh - 98.0;
+    ui.rounded(mx + pad, by, inner_w, 42.0, 21.0, blurple);
+    draw_discord_icon(ui, mx + pad + 24.0, by + 21.0, theme::TEXT(), blurple);
+    draw_centered_text(
+        ui,
+        Face::LauncherMedium,
+        14.0,
+        [mx + pad + 34.0, by, inner_w - 34.0, 42.0],
+        theme::TEXT(),
+        "Join the Discord",
+    );
+    targets.push(([mx + pad, by, inner_w, 42.0], Action::Discord));
+
+    let sy = by + 50.0;
+    if phase == Phase::Closed {
+        styled_button(
+            ui,
+            targets,
+            [mx + pad, sy, inner_w, 36.0],
+            "Exit",
+            Action::SunsetExit,
+            BtnStyle::Secondary,
+            true,
+        );
+    } else {
+        styled_button(
+            ui,
+            targets,
+            [mx + pad, sy, inner_w, 36.0],
+            "Continue",
+            Action::SunsetDismiss,
+            BtnStyle::Secondary,
+            true,
+        );
+    }
 }
 
 fn draw_volt_boost_modal(
