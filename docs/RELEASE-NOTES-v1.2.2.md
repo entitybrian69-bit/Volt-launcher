@@ -43,3 +43,13 @@ this launcher on release day, so nobody is left guessing what happened.
 - Play Protect may still ask whether the APK is safe: it is a self-signed
   release, so tap **More details → Install anyway**. `SHA256SUMS.txt` on the
   release page lets you check the file you downloaded.
+
+### What is not in this build
+
+This build is compiled from this repository alone. The 36 registry mods that
+earlier releases wove in (JEI, Jade, VeinMiner, AppleSkin, WorldEdit and the
+rest) came from an upstream registry repository and its mixin compiler, and both
+of those now answer 404 to a public fetch — the weave job cannot fetch them, so
+it is skipped instead of failing the build. Everything built into the launcher
+itself — the built-in mod catalog and the six official native mods — is present
+and unaffected.
