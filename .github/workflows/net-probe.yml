@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Mojang manifest (piston-meta)
-        run: curl --retry 2 -fsS -o /dev/null -w '%{http_code}\n' "https://piston-meta.mojang.com/v1/packages/11f1aefe473eefba0af62e3286c33b692807b2eb/26.3.json"
-      - name: Mojang libraries host
-        run: curl --retry 2 -fsS -o /dev/null -w '%{http_code}\n' "https://libraries.minecraft.net/"
-      - name: Registry snapshot (codeload)
-        run: curl --retry 2 -fsS -o /dev/null -w '%{http_code}\n' "https://codeload.github.com/horizon-rust/horizon-mods/tar.gz/63daa89bcbdcb80282c29970d743d6d00918a6ce"
-      - name: Registry repo (api)
-        run: curl --retry 2 -fsS -o /dev/null -w '%{http_code}\n' "https://api.github.com/repos/horizon-rust/horizon-mods"
+      - name: Mojang manifest (piston-meta) expects 200
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://piston-meta.mojang.com/v1/packages/11f1aefe473eefba0af62e3286c33b692807b2eb/26.3.json')" = "200"
+      - name: Registry snapshot (codeload) expects 200
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://codeload.github.com/horizon-rust/horizon-mods/tar.gz/63daa89bcbdcb80282c29970d743d6d00918a6ce')" = "200"
+      - name: Registry repo (api) expects 200
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://api.github.com/repos/horizon-rust/horizon-mods')" = "200"
+      - name: Registry repo (git) expects success
+        run: git ls-remote https://github.com/horizon-rust/horizon-mods HEAD
