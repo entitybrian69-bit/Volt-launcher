@@ -1,0 +1,26 @@
+name: Net probe
+on:
+  push:
+    branches:
+      - 'arena/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe prepare inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: piston-meta version manifest expects 200
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')" = "200"
+      - name: launchermeta java runtimes expects 200
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json')" = "200"
+      - name: piston-data reachable (any code but 000)
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://piston-data.mojang.com/')" != "000"
+      - name: resources.download reachable (any code but 000)
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://resources.download.minecraft.net/')" != "000"
+      - name: pinned 26.3 manifest expects 200
+        run: test "$(curl --retry 2 -s -o /dev/null -w '%{http_code}' 'https://piston-meta.mojang.com/v1/packages/11f1aefe473eefba0af62e3286c33b692807b2eb/26.3.json')" = "200"
