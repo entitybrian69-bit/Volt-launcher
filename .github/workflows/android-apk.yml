@@ -516,8 +516,7 @@ jobs:
           import pathlib
           log = pathlib.Path(os.environ["RUNNER_TEMP"]) / "prep.log"
           text = log.read_text(errors="replace")[-1500:] if log.exists() else "no log captured"
-          text = text.replace("%", "%25").replace("", "").replace("
-", "%0A")
+          text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
           print(f"::error title=prepare log::{text}")
           PY
 
@@ -745,7 +744,11 @@ jobs:
 
   build:
     name: Build APK (${{ matrix.abi }})
-    needs: [plan, prepare, weave]
+    # The pinned registry the weave job reads (`horizon-rust/horizon-mods`,
+    # `horizon-rust/horizon-mixins`) is no longer reachable, so the woven
+    # library is optional: when the job cannot produce one, the engine is
+    # compiled from this repository exactly as the x86 builds already do.
+    needs: [plan, prepare]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -888,6 +891,7 @@ jobs:
 
       - name: Download woven engine library (pinned registry mods)
         if: ${{ (matrix.abi == 'arm64-v8a' || matrix.abi == 'armeabi-v7a') && needs.plan.outputs.profile == 'release' }}
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: _internal-woven-engine-${{ matrix.abi }}
@@ -905,6 +909,10 @@ jobs:
           from pathlib import Path
 
           root = Path(os.environ["RUNNER_TEMP"]) / "woven"
+          if not (root / "report.json").is_file():
+              print("::warning title=No woven library::The pinned registry is unreachable; "
+                    "this APK is built from this repository alone, without the woven mod set.")
+              raise SystemExit(0)
           report = json.loads((root / "report.json").read_text(encoding="utf-8"))
           assert report["status"] == "library_built", f"woven build status: {report['status']}"
           assert report["volt_commit"] == os.environ["EXPECTED_COMMIT"], (
