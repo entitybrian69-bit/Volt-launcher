@@ -2842,7 +2842,7 @@ impl Title {
                 Action::None
             }
             (Mode::Main, Some(125)) => {
-                Action::OpenUri("https://discord.gg/WsBxGsKyhU".to_owned())
+                Action::OpenUri("https://discord.gg/cNhGmbjBzX".to_owned())
             }
             (Mode::Main, Some(126)) => {
                 Action::OpenUri("https://entitybrian69-bit.github.io/Volt-launcher/".to_owned())
@@ -3649,7 +3649,7 @@ mod classic_tests {
                     125,
                     cx - 58.0,
                     "volt/discord",
-                    "https://discord.gg/WsBxGsKyhU",
+                    "https://discord.gg/cNhGmbjBzX",
                 ),
                 (
                     126,

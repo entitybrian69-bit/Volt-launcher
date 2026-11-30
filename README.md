@@ -11,7 +11,7 @@
 [![Release](https://img.shields.io/github/v/release/entitybrian69-bit/Volt-launcher?color=ff2d2d&label=release&style=for-the-badge)](https://github.com/entitybrian69-bit/Volt-launcher/releases)
 [![Downloads](https://img.shields.io/github/downloads/entitybrian69-bit/Volt-launcher/total?color=ff2d2d&label=downloads&style=for-the-badge)](https://github.com/entitybrian69-bit/Volt-launcher/releases)
 [![Stars](https://img.shields.io/github/stars/entitybrian69-bit/Volt-launcher?color=ff2d2d&label=stars&style=for-the-badge)](https://github.com/entitybrian69-bit/Volt-launcher/stargazers)
-[![Discord](https://img.shields.io/badge/discord-join-5865f2?logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/WsBxGsKyhU)
+[![Discord](https://img.shields.io/badge/discord-join-5865f2?logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/cNhGmbjBzX)
 
 </div>
 
@@ -56,7 +56,7 @@
       <br><sub>MADE ON</sub>
     </td>
     <td align="center" bgcolor="#ff2d2d">
-      <a href="https://discord.gg/WsBxGsKyhU"><img src="https://img.shields.io/badge/DISCORD-JOIN-white?style=for-the-badge&logo=discord&logoColor=5865f2" alt="Join the Discord"></a>
+      <a href="https://discord.gg/cNhGmbjBzX"><img src="https://img.shields.io/badge/DISCORD-JOIN-white?style=for-the-badge&logo=discord&logoColor=5865f2" alt="Join the Discord"></a>
       <br><sub>COMMUNITY</sub>
     </td>
   </tr>
@@ -109,11 +109,11 @@ compatibility requires testing on the actual server.
       mod browser, the profile system and the on-device build pipeline.</p>
       <p>
         <a href="https://github.com/entitybrian69-bit"><img src="https://img.shields.io/badge/GitHub-entitybrian69--bit-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
-        <a href="https://discord.gg/WsBxGsKyhU"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865f2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
+        <a href="https://discord.gg/cNhGmbjBzX"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865f2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
       </p>
       <blockquote>
         <p><b>Questions, bug reports and build announcements all go in the
-        <a href="https://discord.gg/WsBxGsKyhU">Discord</a>.</b> That is the fastest place to
+        <a href="https://discord.gg/cNhGmbjBzX">Discord</a>.</b> That is the fastest place to
         reach me, and where new APKs are posted first.</p>
       </blockquote>
     </td>
