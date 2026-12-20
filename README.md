@@ -5,3 +5,6 @@ This project has been permanently shut down. After extensive development and tes
 The owner is now working on a new project called **Volt+**. Volt+ is a direct continuation of this effort, rebuilt from the ground up with lessons learned from the problems encountered here. It aims to deliver a more stable, better-architected native Rust Minecraft experience for Android while carrying forward the original goals of Vulkan rendering, modern touch controls, sandboxed mods, and a clean launcher experience.
 
 Thank you to everyone who tried Volt Launcher, reported issues, and supported the project. All further development and announcements will move to Volt+.
+
+for volt+
+https://github.com/decreased890-del/volt-plus/releases
